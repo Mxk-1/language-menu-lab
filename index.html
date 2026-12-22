@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Language menu</title>
+    <style>
+      *, ::before, ::after { box-sizing: border-box; }
+      body { margin: 0; background: #fafafa; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; -webkit-font-smoothing: antialiased; }
+      #root { display: grid; min-height: 100dvh; place-items: center; }
+      /* 原件只有 232px 宽，放大些看得清；用 transform，组件量到的尺寸不变 */
+      @media (min-width: 400px) { #root > * { transform: scale(1.4); } }
+      @media (min-width: 640px) { #root > * { transform: scale(1.7); } }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/main.tsx"></script>
+  </body>
+</html>
