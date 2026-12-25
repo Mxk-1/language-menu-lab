@@ -108,6 +108,81 @@ def hill(peaks, y, depth, x0, x1, m, rough):
     return at
 
 
+def arched(place, bays, thick, m, inner=None):
+    """一排拱券墙。place(u, z, d) 把展开的墙面贴到曲面上，d 是往里的深度；bays 里每个是 (u0, u1, z0, z1, 半宽, 起拱高, 窗台高, 拱高)。"""
+    for back in (0, 1):
+        vs, fs = [], []
+        def quad(*pts): i = len(vs); vs.extend(place(*p) for p in pts); fs.append((i, i + 1, i + 2, i + 3))
+        d = thick * back
+        for u0, u1, z0, z1, half, spring, sill, rise in bays:
+            c = (u0 + u1) / 2; a, b = c - half, c + half
+            arc = [(a, sill), (a, spring)] + [(c - half * math.cos(math.pi * k / 10), spring + rise * math.sin(math.pi * k / 10)) for k in range(1, 10)] + [(b, spring), (b, sill)]
+            quad((u0, z0, d), (a, z0, d), (a, z1, d), (u0, z1, d)); quad((b, z0, d), (u1, z0, d), (u1, z1, d), (b, z1, d))
+            if sill > z0: quad((a, z0, d), (b, z0, d), (b, sill, d), (a, sill, d))
+            for p, q in zip(arc[1:-1], arc[2:-1]): quad((p[0], p[1], d), (q[0], q[1], d), (q[0], z1, d), (p[0], z1, d))
+            if not back:
+                for p, q in zip(arc, arc[1:] + arc[:1]): quad((p[0], p[1], 0), (q[0], q[1], 0), (q[0], q[1], thick), (p[0], p[1], thick))
+        mesh("arches", vs, fs, (inner or m) if back else m)
+
+
+def oval(cx, cy, a, b): return lambda u, z, d: (cx + (a - d) * math.cos(u), cy + (b - d) * math.sin(u), z)
+
+
+def band(place, u0, u1, z0, z1, out, deep, m):
+    """沿墙走的一圈线脚。"""
+    n = max(2, int((u1 - u0) / .06)); vs = [place(u0 + (u1 - u0) * i / n, z, d) for i in range(n + 1) for z, d in ((z0, -out), (z1, -out), (z1, deep), (z0, deep))]
+    mesh("band", vs, [(i * 4 + k, (i + 1) * 4 + k, (i + 1) * 4 + (k + 1) % 4, i * 4 + (k + 1) % 4) for i in range(n) for k in range(4)] + [(0, 1, 2, 3), (n * 4 + 3, n * 4 + 2, n * 4 + 1, n * 4)], m)
+
+
+def curve(points, n=8, closed=True):
+    """过这些点的圆滑曲线。"""
+    out, c = [], len(points)
+    for i in range(c if closed else c - 1):
+        p = [points[(i + k) % c] if closed else points[min(c - 1, max(0, i + k))] for k in (-1, 0, 1, 2)]
+        for t in [k / n for k in range(n)]: out.append(tuple(.5 * (2 * p[1][k] + (p[2][k] - p[0][k]) * t + (2 * p[0][k] - 5 * p[1][k] + 4 * p[2][k] - p[3][k]) * t * t + (3 * p[1][k] - p[0][k] - 3 * p[2][k] + p[3][k]) * t ** 3) for k in (0, 1)))
+    return out if closed else out + [points[-1]]
+
+
+def slab(outline, x0, z0, y0, y1, m, bevel=0):
+    """侧面轮廓挤出成形。"""
+    n = len(outline); ob = mesh("slab", [(x0 + x, y, z0 + z) for y in (y0, y1) for x, z in outline], [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], m, bool(bevel))
+    if bevel: b = ob.modifiers.new("b", "BEVEL"); b.width = bevel; b.segments = 5; b.limit_method = "ANGLE"; b.angle_limit = math.radians(50); w = ob.modifiers.new("w", "WEIGHTED_NORMAL"); w.keep_sharp = True
+    return ob
+
+
+def loft(x, y, outline, rows, mats, pick=None, twist=0, smooth=False):
+    """把一圈轮廓（单位大小的点）按 rows 里的 (高, 半径) 一层层叠起来。pick(i, j) 选第 j 层第 i 格的材质；twist 是每层转多少弧度。"""
+    mats = mats if isinstance(mats, (list, tuple)) else [mats]; n = len(outline); vs = []
+    for j, (z, q) in enumerate(rows): c, d = math.cos(twist * j), math.sin(twist * j); vs += [(x + q * (a * c - b * d), y + q * (a * d + b * c), z) for a, b in outline]
+    parts = [[] for _ in mats]
+    for j in range(len(rows) - 1):
+        for i in range(n): parts[pick(i, j) if pick else 0].append((j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i))
+    parts[0].append(tuple(range((len(rows) - 1) * n, len(rows) * n)))
+    for fs, m in zip(parts, mats):
+        if fs: mesh("loft", vs, fs, m, smooth)
+
+
+def ngon(n, turn=0.0): return [(math.cos(turn + 2 * math.pi * k / n), math.sin(turn + 2 * math.pi * k / n)) for k in range(n)]
+
+
+def limb(points, m):
+    """粗细会变的圆管，点是 (x, y, z, 半径)，中间自动圆滑。"""
+    out, c = [], len(points)
+    for i in range(c - 1):
+        p = [points[min(c - 1, max(0, i + k))] for k in (-1, 0, 1, 2)]
+        for t in [k / 6 for k in range(6)]: out.append([.5 * (2 * p[1][k] + (p[2][k] - p[0][k]) * t + (2 * p[0][k] - 5 * p[1][k] + 4 * p[2][k] - p[3][k]) * t * t + (3 * p[1][k] - p[0][k] - 3 * p[2][k] + p[3][k]) * t ** 3) for k in range(4)])
+    out.append(points[-1]); ob = tube([q[:3] for q in out], 1, m); ob.data.bevel_resolution = 4
+    for sp, q in zip(ob.data.splines[0].points, out): sp.radius = max(.02, q[3])
+    return ob
+
+
+def turn(objects, x, y, deg):
+    """一组物体绕 (x, y) 的竖轴转 deg 度。"""
+    from mathutils import Matrix
+    m = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(deg), 4, "Z") @ Matrix.Translation((-x, -y, 0))
+    for o in objects: o.matrix_world = m @ o.matrix_world
+
+
 # 灯光、机位：正面、略俯视，和原来的几个国家一致
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 3.5; sun.data.angle = math.radians(5); sun.data.color = (1, .95, .87)
 sun.rotation_euler = (math.radians(50), 0, math.radians(-50)); scene.collection.objects.link(sun)

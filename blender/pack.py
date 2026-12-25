@@ -6,6 +6,8 @@ from PIL import Image, ImageChops
 COUNTRIES = {
     "ko": dict(order=("lantern1", "tower", "hills", "palace", "front", "lantern0", "lantern2", "road", "bus"), fade=(118, 140), foot=(104, 128), shadow=("bus",)),
     "it": dict(order=("hills", "duomo", "pisa", "colosseum", "front", "road", "car"), fade=(112, 142), foot=(100, 117), shadow=("car",)),
+    "th": dict(order=("sky1", "hills", "prang", "chedi", "temple", "front", "sky0", "sky2", "boat"), fade=(124, 150), foot=(114, 134), shadow=()),
+    "ru": dict(order=("hills", "kremlin", "basil", "front", "road", "troika"), fade=(112, 142), foot=(100, 117), shadow=("troika",)),
 }
 here = os.path.dirname(os.path.abspath(__file__)); code = sys.argv[1]; country = COUNTRIES[code]
 SRC, DST = f"{here}/out/{code}", f"{here}/../public/media/countries/{code}"

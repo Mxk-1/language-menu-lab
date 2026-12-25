@@ -12,32 +12,6 @@ LEMON = mat("lemon", (248, 206, 40), .5); POT = mat("pot", (186, 98, 62), .8, .1
 SETTS = [mat("sett%d" % i, c, .9, .1, .8) for i, c in enumerate(((104, 100, 98), (122, 117, 113), (88, 86, 86)))]
 
 
-def arched(place, bays, thick, m, inner=None):
-    """一排拱券墙。place(u, z, d) 把展开的墙面贴到曲面上，d 是往里的深度；bays 里每个是 (u0, u1, z0, z1, 半宽, 起拱高, 窗台高, 拱高)。"""
-    for back in (0, 1):
-        vs, fs = [], []
-        def quad(*pts): i = len(vs); vs.extend(place(*p) for p in pts); fs.append((i, i + 1, i + 2, i + 3))
-        d = thick * back
-        for u0, u1, z0, z1, half, spring, sill, rise in bays:
-            c = (u0 + u1) / 2; a, b = c - half, c + half
-            arc = [(a, sill), (a, spring)] + [(c - half * math.cos(math.pi * k / 10), spring + rise * math.sin(math.pi * k / 10)) for k in range(1, 10)] + [(b, spring), (b, sill)]
-            quad((u0, z0, d), (a, z0, d), (a, z1, d), (u0, z1, d)); quad((b, z0, d), (u1, z0, d), (u1, z1, d), (b, z1, d))
-            if sill > z0: quad((a, z0, d), (b, z0, d), (b, sill, d), (a, sill, d))
-            for p, q in zip(arc[1:-1], arc[2:-1]): quad((p[0], p[1], d), (q[0], q[1], d), (q[0], z1, d), (p[0], z1, d))
-            if not back:
-                for p, q in zip(arc, arc[1:] + arc[:1]): quad((p[0], p[1], 0), (q[0], q[1], 0), (q[0], q[1], thick), (p[0], p[1], thick))
-        mesh("arches", vs, fs, (inner or m) if back else m)
-
-
-def oval(cx, cy, a, b): return lambda u, z, d: (cx + (a - d) * math.cos(u), cy + (b - d) * math.sin(u), z)
-
-
-def band(place, u0, u1, z0, z1, out, deep, m):
-    """沿墙走的一圈线脚。"""
-    n = max(2, int((u1 - u0) / .06)); vs = [place(u0 + (u1 - u0) * i / n, z, d) for i in range(n + 1) for z, d in ((z0, -out), (z1, -out), (z1, deep), (z0, deep))]
-    mesh("band", vs, [(i * 4 + k, (i + 1) * 4 + k, (i + 1) * 4 + (k + 1) % 4, i * 4 + (k + 1) % 4) for i in range(n) for k in range(4)] + [(0, 1, 2, 3), (n * 4 + 3, n * 4 + 2, n * 4 + 1, n * 4)], m)
-
-
 def colosseum():
     cx, cy, a, b, n = 185, 36, 45, 31, 60; step = 2 * math.pi / n
     # 外圈四层，右边塌掉一截：越往上，留下的越短
@@ -176,22 +150,6 @@ def road():
             fs += [(i + 4, i + 5, i + 6, i + 7)] + [(i + a, i + (a + 1) % 4, i + 4 + (a + 1) % 4, i + 4 + a) for a in range(4)]; x += w
     for (vs, fs), m in zip(sets, SETTS): mesh("setts", vs, fs, m)
     for i in range(41): x = -6 + i * 6; box(x - .08, x + .08, -7.46, -5, 4.5, 5.74, INNER, 0)
-
-
-def curve(points, n=8, closed=True):
-    """过这些点的圆滑曲线。"""
-    out, c = [], len(points)
-    for i in range(c if closed else c - 1):
-        p = [points[(i + k) % c] if closed else points[min(c - 1, max(0, i + k))] for k in (-1, 0, 1, 2)]
-        for t in [k / n for k in range(n)]: out.append(tuple(.5 * (2 * p[1][k] + (p[2][k] - p[0][k]) * t + (2 * p[0][k] - 5 * p[1][k] + 4 * p[2][k] - p[3][k]) * t * t + (3 * p[1][k] - p[0][k] - 3 * p[2][k] + p[3][k]) * t ** 3) for k in (0, 1)))
-    return out if closed else out + [points[-1]]
-
-
-def slab(outline, x0, z0, y0, y1, m, bevel=0):
-    """侧面轮廓挤出成形。"""
-    n = len(outline); ob = mesh("slab", [(x0 + x, y, z0 + z) for y in (y0, y1) for x, z in outline], [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], m, bool(bevel))
-    if bevel: b = ob.modifiers.new("b", "BEVEL"); b.width = bevel; b.segments = 5; b.limit_method = "ANGLE"; b.angle_limit = math.radians(50); w = ob.modifiers.new("w", "WEIGHTED_NORMAL"); w.keep_sharp = True
-    return ob
 
 
 def car():
