@@ -191,4 +191,19 @@ export const LANDS: Record<Lang, Part[]> = {
     { src: at("ko", "bus"), kind: "cross", late: 0, from: -90, to: 66, takes: 1.95, bob: .2 },
     { src: at("ja", "petal"), kind: "petals", late: .1, frames: 24, count: 26 },
   ],
+  it: [
+    { src: at("it", "hills"), kind: "rise", late: 0 },
+    { src: at("it", "duomo"), kind: "rise", late: .05 },
+    { src: at("it", "pisa"), kind: "rise", late: .12 },
+    { src: at("it", "colosseum"), kind: "rise", late: .08 },
+    { src: at("it", "front"), kind: "rise", late: .16 },
+    { src: at("it", "road"), kind: "lay", late: 0 },
+    { src: at("it", "car"), kind: "cross", late: 0, from: -84, to: 204, takes: 1.8, bob: .12 },
+    { src: at("en", "pigeon"), kind: "birds", late: 0, frames: 16, flock: [
+      { from: [-14, 42], to: [196, 12], late: .1, takes: 1.8, size: 13, beat: 4.2, lift: 10 },
+      { from: [-26, 50], to: [184, 20], late: .15, takes: 1.8, size: 12, beat: 4.6, lift: 11 },
+      { from: [-20, 28], to: [190, 6], late: .2, takes: 1.8, size: 11, beat: 4.4, lift: 8 },
+      { from: [-38, 40], to: [172, 14], late: .24, takes: 1.8, size: 10, beat: 4.8, lift: 10 },
+    ] },
+  ],
 };

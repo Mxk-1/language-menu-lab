@@ -6,6 +6,6 @@ set -eo pipefail
 BLENDER_BIN="${BLENDER_BIN:-~/Applications/Blender.app/Contents/MacOS/Blender}"
 cd "$(dirname "$0")"; mkdir -p "out/$1"
 ssh -o BatchMode=yes "$BLENDER_HOST" "mkdir -p ~/blender-lab/$1"
-scp -q "$1.py" "$BLENDER_HOST:blender-lab/"
+scp -q kit.py "$1.py" "$BLENDER_HOST:blender-lab/"
 ssh -o BatchMode=yes "$BLENDER_HOST" "cd ~/blender-lab && nice -n 15 $BLENDER_BIN -b --factory-startup --python-exit-code 1 -P $1.py -- ~/blender-lab/$1 ${2:-96} $3 2>&1 | grep -E 'Saved|Error|error|line|Traceback'"
 scp -q "$BLENDER_HOST:blender-lab/$1/*.png" "out/$1/"
